@@ -55,7 +55,7 @@ function Home() {
         </button>
       </div>
 
-      <div style={{ marginTop: '40px', display: 'flex', gap: '20px' }}>
+      <div style={{ marginTop: '40px' }}>
         <a
           href="/dashboard"
           style={{
@@ -64,17 +64,7 @@ function Home() {
             fontSize: '16px'
           }}
         >
-          Simple Todo List →
-        </a>
-        <a
-          href="/projects"
-          style={{
-            color: '#007bff',
-            textDecoration: 'none',
-            fontSize: '16px'
-          }}
-        >
-          Projects & Todos →
+          Todo List →
         </a>
       </div>
     </div>

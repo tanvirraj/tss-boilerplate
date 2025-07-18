@@ -1,110 +1,118 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
-import { z } from "zod";
 import {
   addTodoInputSchema,
-  type AddTodoInput,
   type Todo,
-  type TodosListOutput,
 } from "../lib/schemas";
-import { addTodo, deleteTodo, getTodos, toggleTodo } from "../lib/todos";
+import {
+  useTodos,
+  useAddTodo,
+  useToggleTodo,
+  useDeleteTodo,
+} from "../lib/hooks/useQueries";
+import { useFormValidation } from "../lib/hooks/useFormValidation";
+// Import server functions to ensure they're registered
+import {
+  getTodos,
+  addTodo,
+  toggleTodo,
+  deleteTodo,
+} from "../lib/todos";
 
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
-  loader: async () => await getTodos(),
 });
 
 function Dashboard() {
-  const router = useRouter();
-  const todos: TodosListOutput = Route.useLoaderData();
+  // React Query hooks
+  const { data: todos = [], isLoading, error } = useTodos();
+  
+  // Mutations
+  const addTodoMutation = useAddTodo();
+  const toggleTodoMutation = useToggleTodo();
+  const deleteTodoMutation = useDeleteTodo();
+  
+  // Form state
   const [newTodoText, setNewTodoText] = React.useState<string>("");
-  const [validationError, setValidationError] = React.useState<string | null>(
-    null
-  );
-  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+  
+  // Form validation
+  const todoValidation = useFormValidation(addTodoInputSchema);
 
-  const validateTodoInput = (
-    input: string
-  ): { success: boolean; data?: AddTodoInput; error?: string } => {
-    try {
-      const validatedData = addTodoInputSchema.parse(input);
-      return { success: true, data: validatedData };
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return {
-          success: false,
-          error: error.errors.map((e) => e.message).join(", "),
-        };
-      }
-      return { success: false, error: "Invalid input" };
-    }
-  };
-
-  const handleAddTodo = async (): Promise<void> => {
-    // Clear previous errors
-    setValidationError(null);
-
-    // Client-side validation
-    const validation = validateTodoInput(newTodoText);
-    if (!validation.success) {
-      setValidationError(validation.error || "Invalid input");
-      return;
-    }
-
-    setIsSubmitting(true);
+  // Handlers
+  const handleAddTodo = React.useCallback(async (): Promise<void> => {
+    const validation = todoValidation.validate(newTodoText);
+    if (!validation.success) return;
 
     try {
-      await addTodo({ data: validation.data! });
+      await addTodoMutation.mutateAsync(validation.data!);
       setNewTodoText("");
-      router.invalidate();
+      todoValidation.clearError();
     } catch (error) {
-      console.error("Failed to add todo:", error);
-      setValidationError(
-        error instanceof Error ? error.message : "Failed to add todo"
-      );
-    } finally {
-      setIsSubmitting(false);
+      // Error is handled by the mutation
     }
-  };
+  }, [newTodoText, todoValidation, addTodoMutation]);
 
-  const handleToggleTodo = async (id: string): Promise<void> => {
+  const handleToggleTodo = React.useCallback(async (id: string): Promise<void> => {
     try {
-      await toggleTodo({ data: id });
-      router.invalidate();
+      await toggleTodoMutation.mutateAsync(id);
     } catch (error) {
-      console.error("Failed to toggle todo:", error);
+      // Error is handled by the mutation
     }
-  };
+  }, [toggleTodoMutation]);
 
-  const handleDeleteTodo = async (id: string): Promise<void> => {
+  const handleDeleteTodo = React.useCallback(async (id: string): Promise<void> => {
     try {
-      await deleteTodo({ data: id });
-      router.invalidate();
+      await deleteTodoMutation.mutateAsync(id);
     } catch (error) {
-      console.error("Failed to delete todo:", error);
+      // Error is handled by the mutation
     }
-  };
+  }, [deleteTodoMutation]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleInputChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>): void => {
     const value = e.target.value;
     setNewTodoText(value);
 
     // Clear validation error when user starts typing
-    if (validationError) {
-      setValidationError(null);
+    if (todoValidation.hasError) {
+      todoValidation.clearError();
     }
-  };
+  }, [todoValidation]);
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+  const handleKeyPress = React.useCallback((e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === "Enter") {
       handleAddTodo();
     }
-  };
+  }, [handleAddTodo]);
 
+  // Computed values
   const completedCount: number = todos.filter(
     (todo: Todo) => todo.completed
   ).length;
   const totalCount: number = todos.length;
+  
+  // Loading states
+  const isAddingTodo = addTodoMutation.isPending;
+  
+  // Error states
+  const todoError = todoValidation.error || addTodoMutation.error?.message;
+  
+  // Handle loading state
+  if (isLoading) {
+    return (
+      <div style={{ padding: '20px', textAlign: 'center' }}>
+        <p>Loading todos...</p>
+      </div>
+    );
+  }
+  
+  // Handle error state
+  if (error) {
+    return (
+      <div style={{ padding: '20px', textAlign: 'center', color: '#dc3545' }}>
+        <p>Error loading todos: {error.message}</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: "20px", maxWidth: "600px", margin: "0 auto" }}>
@@ -141,37 +149,37 @@ function Dashboard() {
             onChange={handleInputChange}
             onKeyPress={handleKeyPress}
             placeholder="Add a new todo (1-500 characters)..."
-            disabled={isSubmitting}
+            disabled={isAddingTodo}
             style={{
               padding: "10px",
               marginRight: "10px",
-              border: `1px solid ${validationError ? "#dc3545" : "#ddd"}`,
+              border: `1px solid ${todoError ? "#dc3545" : "#ddd"}`,
               borderRadius: "4px",
               fontSize: "16px",
               width: "300px",
-              backgroundColor: isSubmitting ? "#f8f9fa" : "white",
+              backgroundColor: isAddingTodo ? "#f8f9fa" : "white",
             }}
           />
           <button
             onClick={handleAddTodo}
-            disabled={isSubmitting || !newTodoText.trim()}
+            disabled={isAddingTodo || !newTodoText.trim()}
             style={{
               padding: "10px 20px",
               backgroundColor:
-                isSubmitting || !newTodoText.trim() ? "#6c757d" : "#007bff",
+                isAddingTodo || !newTodoText.trim() ? "#6c757d" : "#007bff",
               color: "white",
               border: "none",
               borderRadius: "4px",
               cursor:
-                isSubmitting || !newTodoText.trim() ? "not-allowed" : "pointer",
+                isAddingTodo || !newTodoText.trim() ? "not-allowed" : "pointer",
               fontSize: "16px",
             }}
           >
-            {isSubmitting ? "Adding..." : "Add Todo"}
+            {isAddingTodo ? "Adding..." : "Add Todo"}
           </button>
         </div>
 
-        {validationError && (
+        {todoError && (
           <div
             style={{
               color: "#dc3545",
@@ -183,7 +191,7 @@ function Dashboard() {
               borderRadius: "4px",
             }}
           >
-            {validationError}
+            {todoError}
           </div>
         )}
 
@@ -214,6 +222,7 @@ function Dashboard() {
                   type="checkbox"
                   checked={todo.completed}
                   onChange={() => handleToggleTodo(todo.id)}
+                  disabled={toggleTodoMutation.isPending}
                   style={{ marginRight: "10px" }}
                 />
                 <span
@@ -236,17 +245,18 @@ function Dashboard() {
                 </small>
                 <button
                   onClick={() => handleDeleteTodo(todo.id)}
+                  disabled={deleteTodoMutation.isPending}
                   style={{
                     backgroundColor: "#dc3545",
                     color: "white",
                     border: "none",
                     borderRadius: "4px",
                     padding: "5px 10px",
-                    cursor: "pointer",
+                    cursor: deleteTodoMutation.isPending ? "not-allowed" : "pointer",
                     fontSize: "12px",
                   }}
                 >
-                  Delete
+                  {deleteTodoMutation.isPending ? '...' : 'Delete'}
                 </button>
               </li>
             ))}

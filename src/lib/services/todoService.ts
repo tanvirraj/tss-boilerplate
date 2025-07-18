@@ -9,24 +9,16 @@ export class TodoService {
       .orderBy(schema.todos.createdAt)
   }
 
-  static async create(text: string, projectId?: string): Promise<Todo> {
+  static async create(text: string): Promise<Todo> {
     const newTodo: NewTodo = {
       id: Date.now().toString(),
       text: text.trim(),
       completed: false,
-      projectId: projectId || 'default',
       createdAt: new Date().toISOString()
     }
     
     await db.insert(schema.todos).values(newTodo)
     return newTodo as Todo
-  }
-
-  static async getAllForProject(projectId: string): Promise<Todo[]> {
-    return await db.select()
-      .from(schema.todos)
-      .where(eq(schema.todos.projectId, projectId))
-      .orderBy(schema.todos.createdAt)
   }
 
   static async toggle(id: string): Promise<Todo> {
