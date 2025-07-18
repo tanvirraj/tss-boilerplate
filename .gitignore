@@ -10,7 +10,21 @@ yarn.lock
 /build/
 /api/
 /server/build
-/public/build# Sentry Config File
+/public/build
+
+# Nitro build files
+.nitro/
+
+# TanStack Start build files
+.tanstack/
+
+# IDE settings
+.vscode/
+
+# Prettier config (if you want it ignored)
+.prettierignore
+
+# Sentry Config File
 .env.sentry-build-plugin
 /test-results/
 /playwright-report/
