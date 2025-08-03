@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Todo } from "../core/todo";
-import { validateTodoId, validateTodoText } from "../shared/validation";
+import { addTodoInputSchema, todoIdInputSchema } from "../core/todo";
 import { TodoStore } from "../store/todo_store";
 
 export const getTodos = createServerFn({ method: "GET" }).handler(
@@ -16,20 +16,10 @@ export const getTodos = createServerFn({ method: "GET" }).handler(
 );
 
 export const addTodo = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (typeof data !== "string") {
-      throw new Error("Todo text must be a string");
-    }
-    return data;
-  })
+  .validator(addTodoInputSchema)
   .handler(async ({ data }): Promise<Todo> => {
-    const [validText, validationError] = validateTodoText(data);
-
-    if (validationError) {
-      throw new Error(validationError.message);
-    }
-
-    const [todo, storeError] = await TodoStore.create(validText!);
+    // data is already validated and transformed by Zod
+    const [todo, storeError] = await TodoStore.create(data);
 
     if (storeError) {
       throw new Error(`Failed to create todo: ${storeError.message}`);
@@ -39,20 +29,10 @@ export const addTodo = createServerFn({ method: "POST" })
   });
 
 export const toggleTodo = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (typeof data !== "string") {
-      throw new Error("Todo ID must be a string");
-    }
-    return data;
-  })
+  .validator(todoIdInputSchema)
   .handler(async ({ data }): Promise<Todo> => {
-    const [validId, validationError] = validateTodoId(data);
-
-    if (validationError) {
-      throw new Error(validationError.message);
-    }
-
-    const [todo, storeError] = await TodoStore.toggle(validId!);
+    // data is already validated by Zod
+    const [todo, storeError] = await TodoStore.toggle(data);
 
     if (storeError) {
       throw new Error(`Failed to toggle todo: ${storeError.message}`);
@@ -62,20 +42,10 @@ export const toggleTodo = createServerFn({ method: "POST" })
   });
 
 export const deleteTodo = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (typeof data !== "string") {
-      throw new Error("Todo ID must be a string");
-    }
-    return data;
-  })
+  .validator(todoIdInputSchema)
   .handler(async ({ data }): Promise<string> => {
-    const [validId, validationError] = validateTodoId(data);
-
-    if (validationError) {
-      throw new Error(validationError.message);
-    }
-
-    const [deletedId, storeError] = await TodoStore.delete(validId!);
+    // data is already validated by Zod
+    const [deletedId, storeError] = await TodoStore.delete(data);
 
     if (storeError) {
       throw new Error(`Failed to delete todo: ${storeError.message}`);

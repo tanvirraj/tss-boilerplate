@@ -51,8 +51,7 @@ export const TodoForm: React.FC<TodoFormProps> = ({
             color: "white",
             border: "none",
             borderRadius: "4px",
-            cursor:
-              isSubmitting || !value.trim() ? "not-allowed" : "pointer",
+            cursor: isSubmitting || !value.trim() ? "not-allowed" : "pointer",
             fontSize: "16px",
           }}
         >

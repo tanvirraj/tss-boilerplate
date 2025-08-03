@@ -1,17 +1,21 @@
-import { eq } from 'drizzle-orm'
-import { db } from '../db'
-import { todos } from '../db/schema'
-import type { Todo, NewTodo, TodoResult, TodoError } from '../core/todo'
+import { eq } from "drizzle-orm";
+import type { NewTodo, Todo, TodoResult } from "../core/todo";
+import { db } from "../db";
+import { todos } from "../db/schema";
 
 export const TodoStore = {
   async getAll(): Promise<TodoResult<Todo[]>> {
     try {
-      const allTodos = await db.select()
-        .from(todos)
-        .orderBy(todos.createdAt)
-      return [allTodos, null]
+      const allTodos = await db.select().from(todos).orderBy(todos.createdAt);
+      return [allTodos, null];
     } catch (error) {
-      return [null, { code: 'STORAGE_ERROR', message: 'Failed to fetch todos from database' }]
+      return [
+        null,
+        {
+          code: "STORAGE_ERROR",
+          message: "Failed to fetch todos from database",
+        },
+      ];
     }
   },
 
@@ -21,60 +25,78 @@ export const TodoStore = {
         id: Date.now().toString(),
         text: text,
         completed: false,
-        createdAt: new Date().toISOString()
-      }
-      
-      await db.insert(todos).values(newTodo)
-      return [newTodo as Todo, null]
+        createdAt: new Date().toISOString(),
+      };
+
+      await db.insert(todos).values(newTodo);
+      return [newTodo as Todo, null];
     } catch (error) {
-      return [null, { code: 'STORAGE_ERROR', message: 'Failed to create todo in database' }]
+      return [
+        null,
+        { code: "STORAGE_ERROR", message: "Failed to create todo in database" },
+      ];
     }
   },
 
   async getById(id: string): Promise<TodoResult<Todo>> {
     try {
-      const todo = await db.select()
-        .from(todos)
-        .where(eq(todos.id, id))
-        .get()
-      
+      const todo = await db.select().from(todos).where(eq(todos.id, id)).get();
+
       if (!todo) {
-        return [null, { code: 'NOT_FOUND', message: 'Todo not found' }]
+        return [null, { code: "NOT_FOUND", message: "Todo not found" }];
       }
-      
-      return [todo, null]
+
+      return [todo, null];
     } catch (error) {
-      return [null, { code: 'STORAGE_ERROR', message: 'Failed to fetch todo from database' }]
+      return [
+        null,
+        {
+          code: "STORAGE_ERROR",
+          message: "Failed to fetch todo from database",
+        },
+      ];
     }
   },
 
   async toggle(id: string): Promise<TodoResult<Todo>> {
     try {
-      const [existingTodo, error] = await this.getById(id)
+      const [existingTodo, error] = await this.getById(id);
       if (error) {
-        return [null, error]
+        return [null, error];
       }
-      
-      const updatedTodo = { ...existingTodo!, completed: !existingTodo!.completed }
-      
-      await db.update(todos)
+
+      const updatedTodo = {
+        ...existingTodo!,
+        completed: !existingTodo!.completed,
+      };
+
+      await db
+        .update(todos)
         .set({ completed: updatedTodo.completed })
-        .where(eq(todos.id, id))
-      
-      return [updatedTodo, null]
+        .where(eq(todos.id, id));
+
+      return [updatedTodo, null];
     } catch (error) {
-      return [null, { code: 'STORAGE_ERROR', message: 'Failed to toggle todo in database' }]
+      return [
+        null,
+        { code: "STORAGE_ERROR", message: "Failed to toggle todo in database" },
+      ];
     }
   },
 
   async delete(id: string): Promise<TodoResult<string>> {
     try {
-      await db.delete(todos)
-        .where(eq(todos.id, id))
-      
-      return [id, null]
+      await db.delete(todos).where(eq(todos.id, id));
+
+      return [id, null];
     } catch (error) {
-      return [null, { code: 'STORAGE_ERROR', message: 'Failed to delete todo from database' }]
+      return [
+        null,
+        {
+          code: "STORAGE_ERROR",
+          message: "Failed to delete todo from database",
+        },
+      ];
     }
-  }
-}
+  },
+};
