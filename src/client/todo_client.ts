@@ -1,44 +1,28 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { z } from 'zod'
-import {
-  addTodo,
-  toggleTodo,
-  deleteTodo,
-  getTodos,
-} from '../todos'
-import {
-  addTodoInputSchema,
-  type Todo,
-  type AddTodoInput,
-} from '../schemas'
+import { getTodos, addTodo, toggleTodo, deleteTodo } from '../server/todo_handlers'
+import type { Todo } from '../core/todo'
 
-// Query Keys - centralized for better cache management
-export const queryKeys = {
+const QUERY_KEYS = {
   todos: ['todos'] as const,
 }
 
-// Todos Queries
-export const useTodos = () => {
+export const useTodosQuery = () => {
   return useQuery({
-    queryKey: queryKeys.todos,
+    queryKey: QUERY_KEYS.todos,
     queryFn: async () => await getTodos(),
-    // Rely on global configuration for staleTime
   })
 }
 
-// Todos Mutations
-export const useAddTodo = () => {
+export const useAddTodoMutation = () => {
   const queryClient = useQueryClient()
   
   return useMutation({
     mutationFn: async (text: string) => {
-      const validatedText = addTodoInputSchema.parse(text)
-      return await addTodo({ data: validatedText })
+      return await addTodo({ data: text })
     },
     onSuccess: (newTodo) => {
-      // Optimistically update todos cache
       queryClient.setQueryData<Todo[]>(
-        queryKeys.todos,
+        QUERY_KEYS.todos,
         (oldTodos) => {
           return oldTodos ? [...oldTodos, newTodo] : [newTodo]
         }
@@ -50,7 +34,7 @@ export const useAddTodo = () => {
   })
 }
 
-export const useToggleTodo = () => {
+export const useToggleTodoMutation = () => {
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -58,9 +42,8 @@ export const useToggleTodo = () => {
       return await toggleTodo({ data: todoId })
     },
     onSuccess: (updatedTodo) => {
-      // Update todos cache
       queryClient.setQueryData<Todo[]>(
-        queryKeys.todos,
+        QUERY_KEYS.todos,
         (oldTodos) => {
           return oldTodos?.map(todo => 
             todo.id === updatedTodo.id ? updatedTodo : todo
@@ -74,17 +57,16 @@ export const useToggleTodo = () => {
   })
 }
 
-export const useDeleteTodo = () => {
+export const useDeleteTodoMutation = () => {
   const queryClient = useQueryClient()
   
   return useMutation({
     mutationFn: async (todoId: string) => {
       return await deleteTodo({ data: todoId })
     },
-    onSuccess: (deletedTodoId, variables) => {
-      // Remove todo from cache
+    onSuccess: (deletedTodoId) => {
       queryClient.setQueryData<Todo[]>(
-        queryKeys.todos,
+        QUERY_KEYS.todos,
         (oldTodos) => {
           return oldTodos?.filter(todo => todo.id !== deletedTodoId) || []
         }
@@ -94,14 +76,4 @@ export const useDeleteTodo = () => {
       console.error('Failed to delete todo:', error)
     },
   })
-}
-
-// Utility hook for invalidating queries
-export const useInvalidateQueries = () => {
-  const queryClient = useQueryClient()
-  
-  return {
-    invalidateTodos: () => queryClient.invalidateQueries({ queryKey: queryKeys.todos }),
-    invalidateAll: () => queryClient.invalidateQueries(),
-  }
 }

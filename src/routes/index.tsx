@@ -1,72 +1,54 @@
-import * as fs from 'node:fs'
-import { useRouter, createFileRoute } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
+import { createFileRoute } from "@tanstack/react-router";
+import { useTodosQuery } from "../client/todo_client";
+import { ErrorState } from "../ui/components/ErrorState";
+import { LoadingState } from "../ui/components/LoadingState";
+import { ProgressBar } from "../ui/components/ProgressBar";
+import { TodoForm } from "../ui/components/TodoForm";
+import { TodoList } from "../ui/components/TodoList";
+import { useTodoActions } from "../ui/hooks/useTodoActions";
+import { useTodoForm } from "../ui/hooks/useTodoForm";
 
-const filePath = 'count.txt'
+export const Route = createFileRoute("/")({
+  component: TodoApp,
+});
 
-async function readCount() {
-  return parseInt(
-    await fs.promises.readFile(filePath, 'utf-8').catch(() => '0'),
-  )
-}
+function TodoApp() {
+  const { data: todos = [], isLoading, error } = useTodosQuery();
+  const todoForm = useTodoForm();
+  const todoActions = useTodoActions();
 
-const getCount = createServerFn({ method: 'GET' }).handler(() => {
-  return readCount()
-})
+  if (isLoading) {
+    return <LoadingState message="Loading todos..." />;
+  }
 
-const updateCount = createServerFn({ method: 'POST' })
-  .validator((addBy: number) => addBy)
-  .handler(async ({ data }) => {
-    const count = await readCount()
-    await fs.promises.writeFile(filePath, `${count + data}`)
-  })
+  if (error) {
+    return <ErrorState message={`loading todos: ${error.message}`} />;
+  }
 
-export const Route = createFileRoute('/')({
-  component: Home,
-  loader: async () => await getCount(),
-})
-
-function Home() {
-  const router = useRouter()
-  const state = Route.useLoaderData()
+  const completedCount = todos.filter((todo) => todo.completed).length;
+  const totalCount = todos.length;
 
   return (
-    <div style={{ padding: '20px', maxWidth: '600px', margin: '0 auto' }}>
-      <h1>Counter App</h1>
-      
-      <div style={{ marginBottom: '20px' }}>
-        <button
-          onClick={() => {
-            updateCount({ data: 1 }).then(() => {
-              router.invalidate()
-            })
-          }}
-          style={{
-            padding: '15px 30px',
-            fontSize: '18px',
-            backgroundColor: '#007bff',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            cursor: 'pointer'
-          }}
-        >
-          Add 1 to {state}?
-        </button>
-      </div>
+    <div style={{ padding: "20px", maxWidth: "600px", margin: "0 auto" }}>
+      <h1>Todo App</h1>
 
-      <div style={{ marginTop: '40px' }}>
-        <a
-          href="/dashboard"
-          style={{
-            color: '#007bff',
-            textDecoration: 'none',
-            fontSize: '16px'
-          }}
-        >
-          Todo List →
-        </a>
-      </div>
+      <ProgressBar completed={completedCount} total={totalCount} />
+
+      <TodoForm
+        value={todoForm.text}
+        onChange={todoForm.handleTextChange}
+        onSubmit={todoForm.handleSubmit}
+        error={todoForm.error}
+        isSubmitting={todoForm.isSubmitting}
+      />
+
+      <TodoList
+        todos={todos}
+        onToggle={todoActions.handleToggle}
+        onDelete={todoActions.handleDelete}
+        togglePendingId={todoActions.togglePendingId}
+        deletePendingId={todoActions.deletePendingId}
+      />
     </div>
-  )
+  );
 }

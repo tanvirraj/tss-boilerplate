@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 This is a clean and simple todo application built with TanStack Start (React-based full-stack framework) featuring:
-- **Counter page**: Simple counter with file-based persistence (`count.txt`)
-- **Dashboard page**: Todo list with SQLite database persistence using Drizzle ORM and React Query
+- **Todo Management**: Full CRUD todo list with SQLite database persistence using Drizzle ORM and React Query
+- **Go-Inspired Architecture**: Clean, maintainable code structure following Go's philosophy of simplicity
 
 ## Development Commands
 
@@ -30,23 +30,26 @@ This is a clean and simple todo application built with TanStack Start (React-bas
 - **Vite**: Build tool and development server
 - **TypeScript**: Type checking and development experience
 
-### Project Structure
+### Project Structure (Go-Inspired Architecture)
 ```
 src/
-├── db/                 # Database layer
+├── core/              # Domain types and constants (like Go main package)
+│   ├── todo.ts        # Todo domain types, constants, and errors
+│   └── counter.ts     # Counter domain types, constants, and errors
+├── store/             # Data persistence layer (like Go database packages)
+│   ├── todo_store.ts  # Todo database operations with explicit error handling
+│   └── counter_store.ts # Counter file operations with explicit error handling  
+├── server/            # Server functions (like Go HTTP handlers)
+│   ├── todo_handlers.ts   # Todo HTTP handlers with validation
+│   └── counter_handlers.ts # Counter HTTP handlers with validation
+├── client/            # Client-side operations (like Go client packages)
+│   ├── todo_client.ts # Todo React Query hooks and API calls
+│   └── counter_client.ts # Counter React Query hooks and API calls
+├── shared/            # Shared utilities (like Go internal package)
+│   └── validation.ts  # Input validation functions
+├── db/                # Database layer
 │   ├── index.ts       # Database connection and setup
 │   └── schema.ts      # Drizzle schema definitions (todos table)
-├── lib/               # Business logic and services
-│   ├── index.ts       # Barrel exports
-│   ├── types.ts       # Shared TypeScript types
-│   ├── schemas.ts     # Zod validation schemas
-│   ├── todos.ts       # Todo server functions
-│   ├── hooks/         # React Query hooks
-│   │   ├── useQueries.ts      # Todo queries and mutations
-│   │   ├── useFormValidation.ts # Form validation hooks
-│   │   └── useSelection.ts    # Selection state hooks
-│   └── services/      # Service layer
-│       └── todoService.ts  # Todo business logic
 ├── routes/            # UI components and route definitions
 │   ├── __root.tsx     # Root layout component with QueryClient
 │   ├── index.tsx      # Counter page with navigation
@@ -55,26 +58,40 @@ src/
 └── routeTree.gen.ts   # Auto-generated route tree
 ```
 
-### Layered Architecture
-1. **UI Layer** (`src/routes/`): React components using React Query hooks
-2. **React Query Layer** (`src/lib/hooks/`): Custom hooks for server state management
-3. **Server Functions** (`src/lib/todos.ts`): TanStack Start server functions with Zod validation
-4. **Validation Layer** (`src/lib/schemas.ts`): Zod schemas for input/output validation
-5. **Service Layer** (`src/lib/services/`): Business logic and data operations
-6. **Database Layer** (`src/db/`): Drizzle ORM schema and database connection
+### Go-Inspired Layered Architecture
+1. **Core Domain Layer** (`src/core/`): Domain types, constants, and error definitions
+2. **Store Layer** (`src/store/`): Data persistence with explicit error handling (Go-style result tuples)
+3. **Server Layer** (`src/server/`): HTTP handlers with validation and explicit error propagation
+4. **Client Layer** (`src/client/`): React Query hooks for API calls and optimistic updates
+5. **Shared Layer** (`src/shared/`): Validation functions and utilities
+6. **UI Layer** (`src/routes/`): React components using client layer hooks
+7. **Database Layer** (`src/db/`): Database connection and schema definitions
 
 ### Data Persistence
 - **Counter**: File-based persistence using `count.txt`
 - **Todos**: SQLite database with Drizzle ORM (`sqlite.db`)
 
-### Server Functions Pattern
-Server functions are organized by domain with comprehensive validation:
-- Counter functions: Inline in `src/routes/index.tsx`
-- Todo functions: Modular in `src/lib/todos.ts` with Zod validation
-- **Input validation**: Zod schemas validate and transform incoming data
-- **Output validation**: Ensures response data matches expected schema
-- **Error handling**: Proper Zod error messages and validation feedback
-- Service layer provides reusable business logic
+### Go-Inspired Design Patterns
+Following Go's philosophy of simplicity, readability, and explicit error handling:
+
+**Domain-Driven Organization**: Each domain (todo, counter) has its complete stack:
+- `core/todo.ts` - Domain types, constants, and error definitions  
+- `store/todo_store.ts` - Data persistence with Go-style error tuples
+- `server/todo_handlers.ts` - HTTP handlers with explicit validation
+- `client/todo_client.ts` - React Query hooks for API calls
+
+**Explicit Error Handling**: Go-style result tuples `[data | null, error | null]`:
+- Store layer returns explicit success/error results
+- Server handlers validate inputs and propagate errors clearly
+- No hidden exceptions or magic error handling
+
+**Single Responsibility**: Each file has one clear purpose:
+- `todo_store.ts` - Only database operations
+- `todo_handlers.ts` - Only server function definitions  
+- `todo_client.ts` - Only client-side API calls
+- `validation.ts` - Only input validation logic
+
+**Composition over Abstraction**: Build complex features from simple, testable functions rather than layers of abstraction
 
 ### React Query Integration
 - **Official TanStack pattern**: Uses `routerWithQueryClient` and `createRootRouteWithContext`
@@ -87,38 +104,47 @@ Server functions are organized by domain with comprehensive validation:
 - **Error handling**: Comprehensive error handling in mutations
 - **Loading states**: Built-in loading states for all operations
 
-## Development Patterns
+## Development Patterns (Go-Inspired)
 
-### Adding New Features
-1. **Database changes**: Update `src/db/schema.ts` and run migrations
-2. **Validation schemas**: Define Zod schemas in `src/lib/schemas.ts`
-3. **Service layer**: Create business logic in `src/lib/services/`
-4. **Server functions**: Create API endpoints in `src/lib/[domain].ts` with validation
-5. **React Query hooks**: Create custom hooks in `src/lib/hooks/useQueries.ts`
-6. **UI components**: Create route files in `src/routes/` using the custom hooks
-7. **Types**: Types are auto-generated from Zod schemas
+### Adding New Features - The Go Way
+Following the pattern: **core → store → server → client → routes**
 
-### Code Organization Principles
-- **Separation of concerns**: UI, React Query hooks, server functions, validation, services, and database are clearly separated
-- **Modular structure**: Related functionality is grouped together
-- **Type safety**: All database operations and API calls are fully typed with Zod
-- **Runtime validation**: Input and output validation with helpful error messages
-- **Single source of truth**: Database schema drives both types and validation
-- **Error handling**: Server functions include proper error handling and Zod validation
-- **Clean imports**: Use barrel exports (`src/lib/index.ts`) for cleaner imports
-- **React Query best practices**: Optimistic updates, proper error handling, and caching
+1. **Core domain**: Define types and constants in `src/core/[domain].ts`
+2. **Store layer**: Create data operations in `src/store/[domain]_store.ts` with explicit error handling
+3. **Server handlers**: Create HTTP handlers in `src/server/[domain]_handlers.ts` with validation
+4. **Client layer**: Create React Query hooks in `src/client/[domain]_client.ts`
+5. **UI layer**: Use client hooks in `src/routes/` components
+6. **Validation**: Add validation functions to `src/shared/validation.ts` if needed
 
-### Database Operations
-- Use `TodoService` class for reusable database operations
-- Server functions should be thin wrappers around service methods with validation
-- Database schema changes require updates to schema, validation schemas, and service layer
-- All data is validated at API boundaries using Zod schemas
+**Example**: Adding a new "projects" feature:
+- `src/core/project.ts` - Project types and constants
+- `src/store/project_store.ts` - Database operations with error tuples
+- `src/server/project_handlers.ts` - HTTP handlers with validation
+- `src/client/project_client.ts` - React Query hooks
+- `src/routes/projects.tsx` - UI component using project client hooks
 
-### React Query Usage
-- **Query keys**: Centralized in `queryKeys` object for consistency
-- **Mutations**: Include optimistic updates and proper error handling
-- **Caching**: Use appropriate stale times and cache invalidation
-- **Loading states**: Leverage React Query's built-in loading states
+### Go-Inspired Code Organization Principles
+- **Flat structure**: Avoid deep nesting, each layer is clearly separated  
+- **Domain-driven**: Complete stack per domain (core → store → server → client)
+- **Explicit dependencies**: Direct imports show exact dependencies, no barrel exports
+- **Single responsibility**: Each file does exactly one thing
+- **Composition**: Build complex features from simple, testable functions
+- **Explicit error handling**: Go-style result tuples `[data | null, error | null]`
+- **No magic**: Zero abstractions, maximum clarity and predictability
+- **Self-documenting**: File names and structure tell the complete story
+
+### Data Operations - Go Style
+- **Store layer**: Direct database operations with explicit error handling
+- **Result tuples**: All store operations return `[data | null, error | null]`
+- **Server handlers**: Thin wrappers around store methods with validation
+- **No service classes**: Use simple functions instead of complex abstractions
+- **Explicit validation**: Input validation happens at server boundaries
+
+### Client Layer - React Query Integration
+- **Simple hooks**: Direct API calls without complex abstractions
+- **Optimistic updates**: Immediate UI feedback with rollback on error
+- **Centralized query keys**: Consistent cache management
+- **Error handling**: Clear error propagation from server to UI
 
 ## Database Schema
 
