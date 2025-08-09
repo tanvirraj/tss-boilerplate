@@ -5,10 +5,10 @@ A production-ready todo application built with Go-inspired architecture principl
 ## Features
 
 - **Todo Management**: Full CRUD todo list with SQLite database
-- **Go-Inspired Architecture**: Clean, maintainable code structure following Go's philosophy
-- **Type Safety**: End-to-end TypeScript with Zod runtime validation and unified schemas
+- **Go-Inspired Architecture**: Simplified, maintainable code structure following Go's philosophy of simplicity
+- **Type Safety**: End-to-end TypeScript with Zod runtime validation
 - **Optimistic Updates**: Immediate UI feedback with error handling
-- **Component-Based UI**: Modular, reusable React components
+- **Minimal Abstraction**: Direct, easy-to-follow code patterns
 
 ## Development
 
@@ -33,162 +33,173 @@ Builds the app for production to the `.output` folder.
 
 ## 🧭 New Developer Guide: Navigating the Codebase
 
-Welcome! This codebase follows Go's philosophy of simplicity, readability, and explicit error handling. Here's how to get productive on day one.
+Welcome! This codebase follows Go's philosophy of simplicity, readability, and minimal abstraction. Here's how to get productive on day one.
 
 ### 🏗️ Architecture Overview
 
-This project uses a **Go-inspired layered architecture** where each domain (todo, counter) has its complete stack:
+This project uses a **simplified Go-inspired architecture** with consolidated business logic:
 
 ```
-Domain Flow: core → store → server → client → routes
+Simplified Flow: lib → components → routes
 
-**🎯 Unified Schema Architecture:**
-- **core/** = Single source of truth for all types, validation, and constants using Zod
-- **db/schema.ts** = Database structure only (no type exports)
-- All TypeScript types inferred from Zod schemas
-- Runtime validation powered by Zod with excellent error messages
+**🎯 Consolidated Business Logic:**
+- **lib/** = All business logic consolidated (types, validation, store, API)
+- **components/** = Pure UI components 
+- **routes/** = Route definitions with inlined logic
+- Minimal abstractions, maximum clarity
 ```
 
 ### 📁 Directory Structure
 
 ```
 src/
-├── core/              # 🎯 START HERE - Unified Zod schemas (SINGLE SOURCE OF TRUTH)
-│   └── todo.ts        # Todo Zod schemas, types, validation, constants
-├── store/             # 💾 Data persistence with explicit error handling
-│   └── todo_store.ts  # Database operations returning [data|null, error|null]
-├── server/            # 🔌 HTTP handlers with Zod validation
-│   └── todo_handlers.ts # Todo API endpoints with direct Zod validation
-├── client/            # 🌐 React Query hooks for API calls
-│   └── todo_client.ts # Todo React Query hooks with optimistic updates
-├── ui/                # 🎨 UI components and hooks
-│   ├── components/    # Reusable UI components
-│   │   ├── ErrorState.tsx    # Error display component
-│   │   ├── LoadingState.tsx  # Loading display component
-│   │   ├── ProgressBar.tsx   # Progress visualization
-│   │   ├── TodoForm.tsx      # Todo input form
-│   │   ├── TodoItem.tsx      # Individual todo item
-│   │   └── TodoList.tsx      # Todo list container
-│   └── hooks/         # Custom UI hooks
-│       ├── useTodoActions.ts # Todo CRUD operations
-│       └── useTodoForm.ts    # Form state management
+├── lib/               # 🎯 START HERE - Business Logic Layer
+│   ├── config.ts      # Constants and configuration
+│   ├── todo.ts        # Types, validation, and server functions
+│   ├── todo-store.ts  # Database operations (CRUD)
+│   └── todo-client.ts # React Query hooks (client-side)
+├── components/        # 🎨 Pure UI Components
+│   ├── ErrorState.tsx    # Error display component
+│   ├── LoadingState.tsx  # Loading display component
+│   ├── ProgressBar.tsx   # Progress visualization
+│   ├── TodoForm.tsx      # Todo input form
+│   ├── TodoItem.tsx      # Individual todo item
+│   └── TodoList.tsx      # Todo list container
 ├── db/                # 🗄️ Database layer
 │   ├── index.ts       # Database connection
-│   └── schema.ts      # Drizzle schema definitions (database structure only)
-└── routes/            # 📄 Route components
-    └── index.tsx      # Todo app home page
+│   └── schema.ts      # Drizzle schema definitions
+└── routes/            # 📄 Route definitions
+    └── index.tsx      # Todo app with inlined business logic
 ```
 
 ### 🎯 How to Navigate
 
-**For any feature, follow this path:**
+**For any feature, follow this clean 3-file pattern:**
 
-1. **`core/todo.ts`** - START HERE - Single source of truth for types, validation, and constants
-2. **`store/todo_store.ts`** - See how todos are persisted in SQLite
-3. **`server/todo_handlers.ts`** - Check the todo API endpoints with Zod validation
-4. **`client/todo_client.ts`** - Look at the React Query hooks
-5. **`ui/components/`** - See the reusable UI components
-6. **`routes/index.tsx`** - See how it all comes together
+1. **`lib/todo.ts`** - START HERE - Types, validation, and server functions
+2. **`lib/todo-store.ts`** - Database operations (CRUD with Go-style error handling)
+3. **`lib/todo-client.ts`** - React Query hooks (client-side state management)
+4. **`components/`** - Pure UI components
+5. **`routes/index.tsx`** - See how it all comes together with inlined logic
 
 ### 🔍 Understanding Features
 
-**Example: Understanding Todos**
+**Example: Understanding Todos (Clean 3-File Pattern)**
 
-1. **Start with `core/todo.ts`** (SINGLE SOURCE OF TRUTH):
+1. **Start with `lib/todo.ts`** (Domain + Server):
 
    ```typescript
    // Zod schemas for validation
    export const selectTodoSchema = z.object({
-     id: z
-       .string()
-       .regex(TODO_ID_PATTERN, "Todo ID must be a valid number string"),
-     text: z.string().min(1, "Todo text cannot be empty"),
+     id: z.string().regex(TODO_CONFIG.ID_PATTERN),
+     text: z.string().min(1).max(500),
      completed: z.boolean(),
      createdAt: z.string(),
    });
 
    // TypeScript types inferred from Zod
    export type Todo = z.infer<typeof selectTodoSchema>;
-   export type NewTodo = z.infer<typeof insertTodoSchema>;
 
-   // Validation functions
-   export const validateTodoText = (text: unknown): TodoResult<string> => {
-     // Zod-powered validation with excellent error messages
-   };
-   ```
-
-2. **Check `store/todo_store.ts`**:
-
-   ```typescript
-   async getAll(): Promise<TodoResult<Todo[]>> {
-     // Returns [todos, null] on success or [null, error] on failure
-     // Uses types from schemas/todo.ts
-   }
-   ```
-
-3. **Look at `server/todo_handlers.ts`**:
-
-   ```typescript
+   // Server functions
    export const addTodo = createServerFn({ method: "POST" })
-     .validator(addTodoInputSchema) // Direct Zod validation
+     .validator(addTodoInputSchema)
      .handler(async ({ data }): Promise<Todo> => {
-       // data is already validated and transformed by Zod
-       const [todo, storeError] = await TodoStore.create(data);
-       if (storeError) throw new Error(storeError.message);
+       const [todo, storeError] = await todoStore.create(data);
        return todo!;
      });
    ```
 
-4. **See `client/todo_client.ts`**:
+2. **Check `lib/todo-store.ts`** (Database operations):
+
+   ```typescript
+   export const todoStore = {
+     async getAll(): Promise<TodoResult<Todo[]>> {
+       // Returns [todos, null] on success or [null, error] on failure
+       // Go-style error handling - no exceptions
+     },
+     async create(text: string): Promise<TodoResult<Todo>> {
+       // Database CRUD with explicit error handling
+     }
+   };
+   ```
+
+3. **Check `lib/todo-client.ts`** (React Query hooks):
 
    ```typescript
    export const useTodosQuery = () => {
      return useQuery({
-       queryKey: ["todos"],
+       queryKey: QUERY_KEYS.todos,
        queryFn: async () => await getTodos(),
+     });
+   };
+
+   export const useAddTodoMutation = () => {
+     return useMutation({
+       mutationFn: async (text: string) => await addTodo({ data: text }),
+       onSuccess: (newTodo) => {
+         // Optimistic updates handled here
+       },
      });
    };
    ```
 
-5. **Finally `routes/index.tsx`**:
+4. **Finally `routes/index.tsx`** (Clean imports):
    ```typescript
-   const { data: todos = [], isLoading, error } = useTodosQuery();
-   // Uses UI components to build the complete app
+   import { useTodosQuery, useAddTodoMutation } from '../lib/todo-client';
+   import { validateTodoText } from '../lib/todo';
+   
+   const { data: todos = [] } = useTodosQuery();
+   const addTodoMutation = useAddTodoMutation();
+   
+   const handleSubmit = () => addTodoMutation.mutate(text);
+   // Crystal clear: client hooks from todo-client, validation from todo
    ```
 
 ### 🚀 Adding New Features
 
-Follow the **Unified Schema Way**: `core → store → server → client → routes`
+Follow the **Clean 3-File Pattern per Domain**:
 
-**Example: Adding a "categories" feature to todos**
+**For your survey app (user, poll, answer, survey):**
 
-1. **`src/core/todo.ts`** - Add category Zod schemas, types, and validation (SINGLE SOURCE)
-2. **`src/store/todo_store.ts`** - Update database operations for categories
-3. **`src/server/todo_handlers.ts`** - Add category handlers with direct Zod validation
-4. **`src/client/todo_client.ts`** - Add category React Query hooks
-5. **`src/ui/components/`** - Create category-related components
-6. **`src/routes/index.tsx`** - Integrate category functionality
+```
+src/lib/
+├── config.ts
+├── user.ts + user-store.ts + user-client.ts
+├── poll.ts + poll-store.ts + poll-client.ts
+├── answer.ts + answer-store.ts + answer-client.ts
+└── survey.ts + survey-store.ts + survey-client.ts
+```
 
-Each file has **one clear purpose** and follows the **unified schema pattern** where all types and validation originate from Zod schemas in the core layer.
+**Example: Adding a "poll" domain:**
+
+1. **`lib/poll.ts`** - Poll schemas, types, validation, server functions
+2. **`lib/poll-store.ts`** - Poll database operations (CRUD with Go-style errors)
+3. **`lib/poll-client.ts`** - Poll React Query hooks (client-side state)
+4. **`components/PollForm.tsx`** - Create poll UI components if needed
+5. **`routes/polls.tsx`** - Use poll hooks directly with clear imports
+
+**Each domain follows the exact same pattern** - no confusion, easy to scale!
 
 ### 🔑 Key Principles
 
-**1. Single Source of Truth (NEW)**
+**1. Clean 3-File Pattern per Domain**
 
-- All types, validation, and constants defined in `core/` using Zod
-- Database schema drives structure, Zod schemas drive types and validation
-- No duplicate type definitions across the codebase
+- `domain.ts` = Types, validation, server functions (What and How to validate)
+- `domain-store.ts` = Database operations (How to persist)  
+- `domain-client.ts` = React Query hooks (How to manage client state)
+- Crystal clear separation of concerns
 
 **2. Explicit Error Handling**
 
 - Store layer returns: `[data | null, error | null]`
 - No hidden exceptions or magic
+- Go-style error handling throughout
 
-**3. Runtime Type Safety (NEW)**
+**3. Minimal Abstraction**
 
-- Zod provides runtime validation with excellent error messages
-- TypeScript types automatically inferred from Zod schemas
-- API endpoints use direct Zod validation
+- Business logic inlined directly in route components
+- No unnecessary custom hooks for simple operations
+- Direct usage of lib functions
 
 **4. Single Responsibility**
 
@@ -203,57 +214,59 @@ Each file has **one clear purpose** and follows the **unified schema pattern** w
 
 **6. Self-Documenting**
 
-- `core/todo.ts` = "I define todo types, validation, and constants"
-- `todo_store.ts` = "I handle todo database operations"
-- `todo_handlers.ts` = "I handle todo HTTP requests with Zod validation"
-- `todo_client.ts` = "I make todo API calls from React"
+- `lib/todo.ts` = "I define what a todo is and how to validate it + server functions"
+- `lib/todo-store.ts` = "I handle todo database operations with Go-style errors"
+- `lib/todo-client.ts` = "I manage todo client state with React Query"
+- `components/` = "I contain pure UI components"
+- `routes/` = "I define routes with clear imports and inlined logic"
 
 ### 🛠️ Development Workflow
 
 1. **Read `CLAUDE.md`** for detailed technical documentation
-2. **Start with `core/`** to understand domain types, validation, and constants (SINGLE SOURCE)
-3. **Follow the data flow** from core → store → server → client → UI
-4. **Use existing patterns** - every domain follows the unified schema structure
-5. **Keep it simple** - avoid abstractions, prefer explicit code
-6. **Define once, use everywhere** - all types come from Zod schemas
+2. **Start with `lib/domain.ts`** to understand types, validation, server functions
+3. **Check `lib/domain-store.ts`** for database operations  
+4. **Check `lib/domain-client.ts`** for React Query hooks
+5. **Use existing patterns** - every domain follows the same 3-file structure
+6. **Keep it simple** - clear separation, no unnecessary abstractions
+7. **Import with intent** - clear distinction between server/client concerns
 
 ### 🎨 UI Development
 
-- Routes use client layer hooks: `useTodosQuery()`, custom UI hooks: `useTodoForm()`, `useTodoActions()`
-- Components are small, focused, and reusable
-- Custom hooks separate UI logic from presentation
-- Client hooks handle optimistic updates and error states
+- Routes import client hooks: `import { useTodosQuery } from '../lib/todo-client'`
+- Routes import validation: `import { validateTodoText } from '../lib/todo'`  
+- Components are pure and focused on presentation
+- Business logic inlined in routes for simple operations
+- Crystal clear import intent - no confusion about server vs client code
 
 ### 📖 More Information
 
 - See `CLAUDE.md` for complete technical documentation
 - Each layer follows Go's philosophy of simplicity and clarity
-- When in doubt, follow existing patterns - they're consistent across all features
+- When in doubt, follow existing patterns - they're consistent and minimal
 
-### 🎯 Unified Schema Benefits
+### 🎯 Clean 3-File Pattern Benefits
 
-The new unified schema architecture eliminates triple redundancy and provides:
+The new 3-file per domain pattern eliminates confusion while maintaining clarity:
 
-**Before (3 separate schemas):**
+**Before (Mixed server/client in one file):**
 
-- Manual TypeScript types in `core/todo.ts`
-- Drizzle inferred types in `db/schema.ts`
-- Manual validation in `shared/validation.ts`
+- `api.ts` with both server functions and client hooks - confusing!
+- Hard to know what runs where (server vs browser)
+- One giant file for complex domains
 
-**After (Single source of truth):**
+**After (Clean separation per domain):**
 
-- Zod schemas in `core/todo.ts` generate everything
-- TypeScript types automatically inferred
-- Runtime validation with excellent error messages
-- Database schema alignment ensured
-- No duplicate definitions
+- `domain.ts` = Types + validation + server functions (server concerns)
+- `domain-store.ts` = Database operations (persistence layer)
+- `domain-client.ts` = React Query hooks (client concerns)
 
 **Key Advantages:**
 
-- ✅ **DRY Principle**: Define once, use everywhere
-- ✅ **Type Safety**: Compile-time and runtime validation
-- ✅ **Maintainability**: Change schema once, everything updates
-- ✅ **Consistency**: Types and validation always in sync
-- ✅ **Developer Experience**: Better error messages and IntelliSense
+- ✅ **Mental Clarity**: Server code separate from client code
+- ✅ **Import Intent**: Clear distinction in imports (`from './todo-client'` vs `from './todo'`)
+- ✅ **Manageable Files**: Each file 60-150 lines - perfect for human cognition
+- ✅ **Consistent Pattern**: Every domain follows exact same structure
+- ✅ **Easy Scaling**: Add poll.ts + poll-store.ts + poll-client.ts, done!
+- ✅ **Go Philosophy**: Simple, predictable, no magic
 
-**Welcome to clean, maintainable code! 🎉**
+**Welcome to crystal clear, scalable code! 🎉**

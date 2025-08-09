@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { Todo } from "../../core/todo";
+import type { Todo } from "../lib/todo";
 import { TodoItem } from "./TodoItem";
 
 interface TodoListProps {

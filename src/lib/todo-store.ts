@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import type { NewTodo, Todo, TodoResult } from "../core/todo";
 import { db } from "../db";
 import { todos } from "../db/schema";
+import type { Todo, NewTodo, TodoResult } from "./todo";
 
-export const TodoStore = {
+export const todoStore = {
   async getAll(): Promise<TodoResult<Todo[]>> {
     try {
       const allTodos = await db.select().from(todos).orderBy(todos.createdAt);
@@ -87,7 +87,6 @@ export const TodoStore = {
   async delete(id: string): Promise<TodoResult<string>> {
     try {
       await db.delete(todos).where(eq(todos.id, id));
-
       return [id, null];
     } catch (error) {
       return [

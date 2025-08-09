@@ -33,39 +33,32 @@ This is a clean and simple todo application built with TanStack Start (React-bas
 ### Project Structure (Go-Inspired Architecture)
 ```
 src/
-├── core/              # Domain types and constants (like Go main package)
-│   ├── todo.ts        # Todo domain types, constants, and errors
-│   └── counter.ts     # Counter domain types, constants, and errors
-├── store/             # Data persistence layer (like Go database packages)
-│   ├── todo_store.ts  # Todo database operations with explicit error handling
-│   └── counter_store.ts # Counter file operations with explicit error handling  
-├── server/            # Server functions (like Go HTTP handlers)
-│   ├── todo_handlers.ts   # Todo HTTP handlers with validation
-│   └── counter_handlers.ts # Counter HTTP handlers with validation
-├── client/            # Client-side operations (like Go client packages)
-│   ├── todo_client.ts # Todo React Query hooks and API calls
-│   └── counter_client.ts # Counter React Query hooks and API calls
-├── shared/            # Shared utilities (like Go internal package)
-│   └── validation.ts  # Input validation functions
+├── lib/               # Business logic layer (Go-inspired consolidation)
+│   ├── config.ts      # Constants and configuration
+│   ├── todo.ts        # Todo types, validation, and store operations
+│   └── api.ts         # Server functions and client hooks
+├── components/        # Pure UI components
+│   ├── ErrorState.tsx
+│   ├── LoadingState.tsx
+│   ├── ProgressBar.tsx
+│   ├── TodoForm.tsx
+│   ├── TodoItem.tsx
+│   └── TodoList.tsx
 ├── db/                # Database layer
 │   ├── index.ts       # Database connection and setup
 │   └── schema.ts      # Drizzle schema definitions (todos table)
-├── routes/            # UI components and route definitions
+├── routes/            # Route definitions with inlined logic
 │   ├── __root.tsx     # Root layout component with QueryClient
-│   ├── index.tsx      # Counter page with navigation
-│   └── dashboard.tsx  # Todo dashboard page
+│   └── index.tsx      # Todo app with inlined form/action logic
 ├── router.tsx         # Router configuration
 └── routeTree.gen.ts   # Auto-generated route tree
 ```
 
 ### Go-Inspired Layered Architecture
-1. **Core Domain Layer** (`src/core/`): Domain types, constants, and error definitions
-2. **Store Layer** (`src/store/`): Data persistence with explicit error handling (Go-style result tuples)
-3. **Server Layer** (`src/server/`): HTTP handlers with validation and explicit error propagation
-4. **Client Layer** (`src/client/`): React Query hooks for API calls and optimistic updates
-5. **Shared Layer** (`src/shared/`): Validation functions and utilities
-6. **UI Layer** (`src/routes/`): React components using client layer hooks
-7. **Database Layer** (`src/db/`): Database connection and schema definitions
+1. **Business Logic Layer** (`src/lib/`): Domain types, validation, store operations, and API hooks
+2. **Component Layer** (`src/components/`): Pure UI components with minimal logic
+3. **Route Layer** (`src/routes/`): Route definitions with inlined business logic (no unnecessary hooks)
+4. **Database Layer** (`src/db/`): Database connection and schema definitions
 
 ### Data Persistence
 - **Counter**: File-based persistence using `count.txt`
@@ -74,11 +67,9 @@ src/
 ### Go-Inspired Design Patterns
 Following Go's philosophy of simplicity, readability, and explicit error handling:
 
-**Domain-Driven Organization**: Each domain (todo, counter) has its complete stack:
-- `core/todo.ts` - Domain types, constants, and error definitions  
-- `store/todo_store.ts` - Data persistence with Go-style error tuples
-- `server/todo_handlers.ts` - HTTP handlers with explicit validation
-- `client/todo_client.ts` - React Query hooks for API calls
+**Domain-Driven Consolidation**: Each domain has consolidated business logic:
+- `lib/todo.ts` - Domain types, validation, and store operations with Go-style error tuples
+- `lib/api.ts` - Server functions and React Query hooks for API calls
 
 **Explicit Error Handling**: Go-style result tuples `[data | null, error | null]`:
 - Store layer returns explicit success/error results
@@ -86,10 +77,10 @@ Following Go's philosophy of simplicity, readability, and explicit error handlin
 - No hidden exceptions or magic error handling
 
 **Single Responsibility**: Each file has one clear purpose:
-- `todo_store.ts` - Only database operations
-- `todo_handlers.ts` - Only server function definitions  
-- `todo_client.ts` - Only client-side API calls
-- `validation.ts` - Only input validation logic
+- `lib/todo.ts` - Complete todo domain logic (types, validation, store operations)
+- `lib/api.ts` - Complete API layer (server functions and client hooks)
+- `components/` - Pure UI components without business logic
+- `routes/` - Route definitions with minimal inlined logic
 
 **Composition over Abstraction**: Build complex features from simple, testable functions rather than layers of abstraction
 
@@ -107,43 +98,41 @@ Following Go's philosophy of simplicity, readability, and explicit error handlin
 ## Development Patterns (Go-Inspired)
 
 ### Adding New Features - The Go Way
-Following the pattern: **core → store → server → client → routes**
+Following the simplified pattern: **lib → components → routes**
 
-1. **Core domain**: Define types and constants in `src/core/[domain].ts`
-2. **Store layer**: Create data operations in `src/store/[domain]_store.ts` with explicit error handling
-3. **Server handlers**: Create HTTP handlers in `src/server/[domain]_handlers.ts` with validation
-4. **Client layer**: Create React Query hooks in `src/client/[domain]_client.ts`
-5. **UI layer**: Use client hooks in `src/routes/` components
-6. **Validation**: Add validation functions to `src/shared/validation.ts` if needed
+1. **Business logic**: Create domain logic in `src/lib/[domain].ts` (types, validation, store operations)
+2. **API layer**: Add server functions and client hooks to `src/lib/api.ts`
+3. **UI components**: Create pure components in `src/components/` if needed
+4. **Routes**: Use lib functions directly in route components with minimal abstraction
 
 **Example**: Adding a new "projects" feature:
-- `src/core/project.ts` - Project types and constants
-- `src/store/project_store.ts` - Database operations with error tuples
-- `src/server/project_handlers.ts` - HTTP handlers with validation
-- `src/client/project_client.ts` - React Query hooks
-- `src/routes/projects.tsx` - UI component using project client hooks
+- `src/lib/project.ts` - Complete project domain logic (types, validation, store operations)
+- `src/lib/api.ts` - Add project server functions and client hooks
+- `src/components/ProjectForm.tsx` - Pure UI component if needed
+- `src/routes/projects.tsx` - Route with inlined project logic using lib functions
 
 ### Go-Inspired Code Organization Principles
-- **Flat structure**: Avoid deep nesting, each layer is clearly separated  
-- **Domain-driven**: Complete stack per domain (core → store → server → client)
+- **Flat structure**: 3 main directories (lib, components, routes) - easy to navigate
+- **Domain consolidation**: Complete business logic per domain in single files
 - **Explicit dependencies**: Direct imports show exact dependencies, no barrel exports
 - **Single responsibility**: Each file does exactly one thing
-- **Composition**: Build complex features from simple, testable functions
+- **Composition**: Build complex features from simple functions, not layers of abstraction
 - **Explicit error handling**: Go-style result tuples `[data | null, error | null]`
-- **No magic**: Zero abstractions, maximum clarity and predictability
+- **No magic**: Minimal abstractions, maximum clarity and predictability
 - **Self-documenting**: File names and structure tell the complete story
 
 ### Data Operations - Go Style
-- **Store layer**: Direct database operations with explicit error handling
+- **Consolidated operations**: All domain logic (types, validation, store) in single files
 - **Result tuples**: All store operations return `[data | null, error | null]`
 - **Server handlers**: Thin wrappers around store methods with validation
 - **No service classes**: Use simple functions instead of complex abstractions
-- **Explicit validation**: Input validation happens at server boundaries
+- **Explicit validation**: Input validation happens at boundaries
 
 ### Client Layer - React Query Integration
-- **Simple hooks**: Direct API calls without complex abstractions
+- **Co-located hooks**: Server functions and client hooks in same file (`lib/api.ts`)
+- **Simple mutations**: Direct API calls without unnecessary hook abstractions
 - **Optimistic updates**: Immediate UI feedback with rollback on error
-- **Centralized query keys**: Consistent cache management
+- **Centralized query keys**: Consistent cache management in `lib/config.ts`
 - **Error handling**: Clear error propagation from server to UI
 
 ## Database Schema

@@ -1,12 +1,17 @@
+import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useTodosQuery } from "../client/todo_client";
-import { ErrorState } from "../ui/components/ErrorState";
-import { LoadingState } from "../ui/components/LoadingState";
-import { ProgressBar } from "../ui/components/ProgressBar";
-import { TodoForm } from "../ui/components/TodoForm";
-import { TodoList } from "../ui/components/TodoList";
-import { useTodoActions } from "../ui/hooks/useTodoActions";
-import { useTodoForm } from "../ui/hooks/useTodoForm";
+import { 
+  useTodosQuery, 
+  useAddTodoMutation, 
+  useToggleTodoMutation, 
+  useDeleteTodoMutation 
+} from "../lib/todo-client";
+import { validateTodoText } from "../lib/todo";
+import { ErrorState } from "../components/ErrorState";
+import { LoadingState } from "../components/LoadingState";
+import { ProgressBar } from "../components/ProgressBar";
+import { TodoForm } from "../components/TodoForm";
+import { TodoList } from "../components/TodoList";
 
 export const Route = createFileRoute("/")({
   component: TodoApp,
@@ -14,8 +19,52 @@ export const Route = createFileRoute("/")({
 
 function TodoApp() {
   const { data: todos = [], isLoading, error } = useTodosQuery();
-  const todoForm = useTodoForm();
-  const todoActions = useTodoActions();
+  
+  // Form state (inlined from useTodoForm)
+  const [text, setText] = React.useState<string>("");
+  const [validationError, setValidationError] = React.useState<string>("");
+  const addTodoMutation = useAddTodoMutation();
+  
+  // Action mutations (inlined from useTodoActions)
+  const toggleTodoMutation = useToggleTodoMutation();
+  const deleteTodoMutation = useDeleteTodoMutation();
+
+  const handleTextChange = React.useCallback(
+    (newText: string) => {
+      setText(newText);
+      if (validationError) {
+        setValidationError("");
+      }
+    },
+    [validationError]
+  );
+
+  const handleSubmit = React.useCallback(async () => {
+    const [validText, validationErr] = validateTodoText(text);
+
+    if (validationErr) {
+      setValidationError(validationErr.message);
+      return;
+    }
+
+    try {
+      await addTodoMutation.mutateAsync(validText!);
+      setText("");
+      setValidationError("");
+    } catch (error) {
+      // Error is handled by the mutation
+    }
+  }, [text, addTodoMutation]);
+
+  const handleToggle = React.useCallback(
+    (id: string) => toggleTodoMutation.mutate(id),
+    [toggleTodoMutation]
+  );
+
+  const handleDelete = React.useCallback(
+    (id: string) => deleteTodoMutation.mutate(id),
+    [deleteTodoMutation]
+  );
 
   if (isLoading) {
     return <LoadingState message="Loading todos..." />;
@@ -27,6 +76,7 @@ function TodoApp() {
 
   const completedCount = todos.filter((todo) => todo.completed).length;
   const totalCount = todos.length;
+  const formError = validationError || addTodoMutation.error?.message;
 
   return (
     <div style={{ padding: "20px", maxWidth: "600px", margin: "0 auto" }}>
@@ -35,19 +85,19 @@ function TodoApp() {
       <ProgressBar completed={completedCount} total={totalCount} />
 
       <TodoForm
-        value={todoForm.text}
-        onChange={todoForm.handleTextChange}
-        onSubmit={todoForm.handleSubmit}
-        error={todoForm.error}
-        isSubmitting={todoForm.isSubmitting}
+        value={text}
+        onChange={handleTextChange}
+        onSubmit={handleSubmit}
+        error={formError}
+        isSubmitting={addTodoMutation.isPending}
       />
 
       <TodoList
         todos={todos}
-        onToggle={todoActions.handleToggle}
-        onDelete={todoActions.handleDelete}
-        togglePendingId={todoActions.togglePendingId}
-        deletePendingId={todoActions.deletePendingId}
+        onToggle={handleToggle}
+        onDelete={handleDelete}
+        togglePendingId={toggleTodoMutation.variables}
+        deletePendingId={deleteTodoMutation.variables}
       />
     </div>
   );
